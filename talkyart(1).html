@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TalkyArt</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:Arial,sans-serif;background:#f5f5f5;padding:24px 16px;}
+.app{max-width:660px;margin:auto;}
+.header{text-align:center;margin-bottom:1.5rem;}
+.header h1{font-size:26px;font-weight:700;}
+.header p{font-size:13px;color:#888;margin-top:4px;}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px;}
+.toolbar button{padding:9px 16px;font-size:14px;border:1px solid #ccc;border-radius:8px;background:#fff;cursor:pointer;}
+.toolbar button:hover{background:#f0f0f0;}
+.toolbar button:active{transform:scale(0.98);}
+.btn-rec{border-color:#E24B4A!important;color:#A32D2D!important;}
+.btn-rec:hover{background:#FCEBEB!important;}
+.btn-rec.on{background:#E24B4A!important;color:#fff!important;}
+.timer-wrap{display:flex;align-items:center;gap:8px;margin-left:auto;}
+.timer-wrap label{font-size:13px;color:#888;}
+.timer-wrap input{width:70px;padding:8px 10px;font-size:14px;border:1px solid #ccc;border-radius:8px;background:#fff;}
+.category-row{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;}
+.cat-btn{padding:6px 12px;font-size:12px;border:1px solid #ddd;border-radius:20px;background:#fff;cursor:pointer;color:#555;}
+.cat-btn:hover{background:#f0f0f0;}
+.cat-btn.active{background:#222;color:#fff;border-color:#222;}
+.photo-card{border-radius:12px;border:1px solid #e0e0e0;background:#e8e8e8;overflow:hidden;margin-bottom:12px;position:relative;}
+.photo-frame{width:100%;height:300px;display:flex;align-items:center;justify-content:center;background:#e0e0e0;position:relative;overflow:hidden;}
+.photo-frame img{width:100%;height:100%;object-fit:cover;display:none;}
+.photo-ph{font-size:13px;color:#aaa;}
+.badge-timer{position:absolute;bottom:12px;right:12px;background:rgba(0,0,0,0.6);color:#fff;font-size:18px;font-weight:700;padding:5px 12px;border-radius:8px;}
+.badge-rec{position:absolute;top:12px;left:12px;background:#E24B4A;color:#fff;font-size:12px;font-weight:700;padding:4px 10px;border-radius:6px;display:none;align-items:center;gap:6px;}
+.rec-dot{width:7px;height:7px;border-radius:50%;background:#fff;animation:blink 1s infinite;}
+.cat-label{position:absolute;bottom:12px;left:12px;background:rgba(0,0,0,0.5);color:#fff;font-size:11px;padding:3px 8px;border-radius:5px;}
+@keyframes blink{0%,100%{opacity:1;}50%{opacity:0;}}
+.question-row{padding:12px 16px;border-top:1px solid #e0e0e0;background:#fff;display:flex;align-items:center;gap:10px;}
+.q-mark{width:22px;height:22px;border-radius:50%;background:#E6F1FB;color:#185FA5;font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.question-row span{font-size:15px;font-weight:600;color:#222;flex:1;}
+.speech-card{border-radius:12px;border:1px solid #e0e0e0;background:#fff;padding:14px 16px;margin-bottom:8px;min-height:90px;font-size:15px;line-height:1.7;color:#222;word-wrap:break-word;}
+.interim{color:#bbb;}
+.meta-row{display:flex;justify-content:space-between;margin-bottom:12px;}
+.meta-row span{font-size:13px;color:#999;}
+.feedback-card{border-radius:12px;border:1px solid #e0e0e0;background:#fff;padding:14px 16px;font-size:14px;line-height:1.7;color:#333;}
+.fb-label{font-size:11px;font-weight:700;color:#aaa;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px;}
+.warn{background:#FFF3CD;border:1px solid #FFCA28;border-radius:8px;padding:10px 14px;font-size:13px;color:#7A5000;margin-bottom:12px;display:none;}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <h1>TalkyArt</h1>
+    <p>Look at the photo and speak — your words appear in real time</p>
+  </div>
+
+  <div class="warn" id="warn"></div>
+
+  <div class="toolbar">
+    <button onclick="newPhoto()">New photo</button>
+    <button class="btn-rec" id="recBtn" onclick="toggleRec()">Start speaking</button>
+    <button onclick="doRestart()">Restart</button>
+    <div class="timer-wrap">
+      <label>Seconds</label>
+      <input type="number" id="dur" value="30" min="5" max="600">
+    </div>
+  </div>
+
+  <div class="category-row" id="catRow"></div>
+
+  <div class="photo-card">
+    <div class="photo-frame" id="photoFrame">
+      <span class="photo-ph" id="photoPh">Press "New photo" to start</span>
+      <img id="photo" alt="">
+      <div class="badge-timer" id="timerBadge">—</div>
+      <div class="badge-rec" id="recBadge"><span class="rec-dot"></span> REC</div>
+      <div class="cat-label" id="catLabel"></div>
+    </div>
+    <div class="question-row">
+      <div class="q-mark">?</div>
+      <span id="question">Choose a category or press "New photo".</span>
+    </div>
+  </div>
+
+  <div class="speech-card" id="speechCard">
+    <span style="color:#bbb">Your speech will appear here...</span>
+  </div>
+
+  <div class="meta-row">
+    <span id="wc">Words: 0</span>
+    <span id="cc">Characters: 0</span>
+    <span id="statusTxt">Ready</span>
+  </div>
+
+  <div class="feedback-card" id="fbCard">
+    <div class="fb-label">AI Feedback</div>
+    <span style="color:#bbb">Feedback will appear automatically after you finish speaking.</span>
+  </div>
+</div>
+
+<script>
+const CATEGORIES = {
+  "All":       ["nature","city","people","travel","architecture","animals","food","street","beach","mountains","forest","vintage","technology","sport","abstract"],
+  "Nature":    ["nature","forest","mountains","waterfall","river","sunset","sky","flowers","trees","landscape"],
+  "City":      ["city","street","architecture","buildings","urban","downtown","bridge","night city","market","cafe"],
+  "People":    ["people","portrait","crowd","children","family","friends","woman","man","elderly"],
+  "Travel":    ["travel","beach","tropical","desert","europe","asia","ocean","island","vacation","adventure"],
+  "Animals":   ["animals","dog","cat","bird","wildlife","lion","horse","elephant","fish","tiger"],
+  "Food":      ["food","coffee","restaurant","kitchen","fruits","vegetables","bread","dessert","cooking"],
+};
+
+const QUESTIONS = [
+  "What do you see in this photo?",
+  "Describe what's happening in this scene.",
+  "How does this place make you feel?",
+  "What colors and objects stand out to you?",
+  "Where do you think this photo was taken?",
+  "What story could this photo be telling?",
+  "Describe this scene to someone who can't see it.",
+  "What would you do if you were in this place?",
+  "What time of day does this look like, and why?",
+  "What sounds might you hear in this place?"
+];
+
+let currentCategory = "All";
+let usedSeeds = [];
+let recognition, isRec=false, ticker, timeLeft=0;
+let finalTxt="", interimTxt="", currentQ="";
+
+function buildCategoryButtons(){
+  const row = document.getElementById("catRow");
+  Object.keys(CATEGORIES).forEach(cat => {
+    const btn = document.createElement("button");
+    btn.className = "cat-btn" + (cat==="All"?" active":"");
+    btn.textContent = cat;
+    btn.onclick = () => {
+      currentCategory = cat;
+      document.querySelectorAll(".cat-btn").forEach(b=>b.classList.remove("active"));
+      btn.classList.add("active");
+      newPhoto();
+    };
+    row.appendChild(btn);
+  });
+}
+
+function pickSeed(){
+  const keywords = CATEGORIES[currentCategory];
+  const kw = keywords[Math.floor(Math.random()*keywords.length)];
+  // Add random number to guarantee uniqueness each time
+  const rand = Math.floor(Math.random()*99999);
+  return { kw, rand };
+}
+
+function newPhoto(){
+  const img = document.getElementById("photo");
+  const ph = document.getElementById("photoPh");
+  ph.textContent = "Loading...";
+  ph.style.display = "block";
+  img.style.display = "none";
+
+  const {kw, rand} = pickSeed();
+  document.getElementById("catLabel").textContent = kw;
+
+  // Use Unsplash Source — keyword-based, always different
+  const url = `https://source.unsplash.com/660x300/?${encodeURIComponent(kw)}&sig=${rand}`;
+
+  img.onload = () => { ph.style.display="none"; img.style.display="block"; };
+  img.onerror = () => {
+    // Fallback to picsum with random id
+    const fallbackId = Math.floor(Math.random()*900)+10;
+    img.onerror = () => { ph.textContent="Could not load photo. Try again."; };
+    img.src = `https://picsum.photos/id/${fallbackId}/660/300`;
+  };
+  img.src = url;
+
+  currentQ = QUESTIONS[Math.floor(Math.random()*QUESTIONS.length)];
+  document.getElementById("question").textContent = currentQ;
+  resetText();
+  const d = parseInt(document.getElementById("dur").value)||30;
+  document.getElementById("timerBadge").textContent = d;
+}
+
+function resetText(){
+  finalTxt=""; interimTxt="";
+  document.getElementById("speechCard").innerHTML='<span style="color:#bbb">Your speech will appear here...</span>';
+  document.getElementById("wc").textContent="Words: 0";
+  document.getElementById("cc").textContent="Characters: 0";
+  document.getElementById("fbCard").innerHTML='<div class="fb-label">AI Feedback</div><span style="color:#bbb">Feedback will appear automatically after you finish speaking.</span>';
+}
+
+function checkSupport(){
+  const warn=document.getElementById("warn");
+  if(!('SpeechRecognition' in window||'webkitSpeechRecognition' in window)){
+    warn.style.display="block";
+    warn.textContent="Speech recognition is not supported. Please use Chrome or Edge.";
+    return false;
+  }
+  if(location.protocol==='file:'){
+    warn.style.display="block";
+    warn.textContent="Speech recognition requires HTTPS. Open this file from a web server (e.g. Vercel, Netlify) not directly from your computer.";
+    return false;
+  }
+  return true;
+}
+
+function setUI(recording){
+  isRec=recording;
+  const btn=document.getElementById("recBtn");
+  const badge=document.getElementById("recBadge");
+  btn.textContent=recording?"Stop":"Start speaking";
+  btn.className="btn-rec"+(recording?" on":"");
+  badge.style.display=recording?"flex":"none";
+  document.getElementById("statusTxt").textContent=recording?"Recording...":"Ready";
+}
+
+function startTicker(){
+  clearInterval(ticker);
+  timeLeft=parseInt(document.getElementById("dur").value)||30;
+  document.getElementById("timerBadge").textContent=timeLeft;
+  ticker=setInterval(()=>{
+    timeLeft--;
+    document.getElementById("timerBadge").textContent=timeLeft;
+    if(timeLeft<=0){clearInterval(ticker);stopRec();}
+  },1000);
+}
+
+function toggleRec(){
+  if(isRec) stopRec();
+  else startRec();
+}
+
+function startRec(){
+  if(!checkSupport()) return;
+  const d=parseInt(document.getElementById("dur").value);
+  if(!d||d<1){alert("Please enter a valid timer.");return;}
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  recognition=new SR();
+  recognition.continuous=true;
+  recognition.interimResults=true;
+  recognition.lang='en-US';
+  recognition.onstart=()=>{setUI(true);startTicker();};
+  recognition.onresult=(e)=>{
+    interimTxt="";
+    for(let i=e.resultIndex;i<e.results.length;i++){
+      if(e.results[i].isFinal) finalTxt+=e.results[i][0].transcript+" ";
+      else interimTxt+=e.results[i][0].transcript;
+    }
+    renderText();
+  };
+  recognition.onerror=(e)=>{
+    const m={"not-allowed":"Microphone access denied. Enable it in browser settings.",
+      "no-speech":"No speech detected.","network":"Network error.","aborted":"Stopped."};
+    document.getElementById("statusTxt").textContent=m[e.error]||"Error: "+e.error;
+    setUI(false);clearInterval(ticker);
+  };
+  recognition.onend=()=>{
+    if(isRec){try{recognition.start();}catch(err){setUI(false);}}
+  };
+  recognition.start();
+}
+
+function stopRec(){
+  isRec=false;
+  clearInterval(ticker);
+  if(recognition){try{recognition.stop();}catch(e){}}
+  setUI(false);
+  document.getElementById("statusTxt").textContent="Done";
+  if(finalTxt.trim()) getFeedback();
+}
+
+function renderText(){
+  document.getElementById("speechCard").innerHTML=finalTxt+'<span class="interim">'+interimTxt+'</span>';
+  const all=(finalTxt+interimTxt).trim();
+  const w=all?all.split(/\s+/).length:0;
+  document.getElementById("wc").textContent="Words: "+w;
+  document.getElementById("cc").textContent="Characters: "+all.length;
+}
+
+async function getFeedback(){
+  const fb=document.getElementById("fbCard");
+  fb.innerHTML='<div class="fb-label">AI Feedback</div><span style="color:#bbb">Analysing your speech...</span>';
+  const dur=parseInt(document.getElementById("dur").value)||30;
+  const prompt=`A language learner looked at a photo and was asked: "${currentQ}"\nThey spoke for ${dur} seconds and said: "${finalTxt.trim()}"\nGive brief encouraging feedback in English (2-3 sentences). Mention vocabulary, fluency, and one improvement tip. Be warm.`;
+  try{
+    const res=await fetch("https://api.anthropic.com/v1/messages",{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({model:"claude-sonnet-4-20250514",max_tokens:1000,messages:[{role:"user",content:prompt}]})
+    });
+    const data=await res.json();
+    const txt=data.content?.find(b=>b.type==="text")?.text||"Could not get feedback.";
+    fb.innerHTML='<div class="fb-label">AI Feedback</div>'+txt;
+  }catch(e){
+    fb.innerHTML='<div class="fb-label">AI Feedback</div><span style="color:#bbb">Could not connect.</span>';
+  }
+}
+
+function doRestart(){
+  stopRec();
+  resetText();
+  const d=parseInt(document.getElementById("dur").value)||30;
+  document.getElementById("timerBadge").textContent=d;
+  document.getElementById("statusTxt").textContent="Ready";
+}
+
+buildCategoryButtons();
+</script>
+</body>
+</html>
